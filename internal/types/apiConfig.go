@@ -1,9 +1,20 @@
-package middlewares
+package types
 
 import (
 	"fmt"
 	"net/http"
+
+	"sync/atomic"
+
+	"github.com/ojan208/chirpy/internal/database"
+	"github.com/ojan208/chirpy/internal/helpers"
 )
+
+type ApiConfig struct {
+	DB             *database.Queries
+	ServerHitCount atomic.Int32
+	Platform       string
+}
 
 func (cfg *ApiConfig) MiddlewareMetricHitInc(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -25,7 +36,12 @@ func (cfg *ApiConfig) GetHitCount(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *ApiConfig) ResetHitCount(w http.ResponseWriter, r *http.Request) {
+	if cfg.Platform != "dev" {
+		helpers.RespondError(w, 403, "forbidden method", nil)
+		return
+	}
 	cfg.ServerHitCount.Store(0)
+	cfg.DB.DeleteAllUser(r.Context())
 	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte("Counter successfully Reset\n"))
+	w.Write([]byte("Counter and user table successfully Reset\n"))
 }
