@@ -24,6 +24,7 @@ func LoadRoutes() *http.ServeMux {
 	}
 	apiCfg.DB = database.New(db)
 	apiCfg.Platform = os.Getenv("PLATFORM")
+	apiCfg.Secret = os.Getenv("JWT_SECRET")
 
 	mux.Handle("/app/", apiCfg.MiddlewareMetricHitInc(http.StripPrefix("/app", http.FileServer(http.Dir(".")))))
 	mux.HandleFunc("GET /api/healthz", handlers.CheckReady)
@@ -31,7 +32,11 @@ func LoadRoutes() *http.ServeMux {
 	mux.HandleFunc("GET /admin/metrics", apiCfg.GetHitCount)
 	mux.HandleFunc("POST /admin/reset", apiCfg.ResetHitCount)
 
+	mux.HandleFunc("POST /api/refresh", handlers.RefreshAccessToken(&apiCfg))
+	mux.HandleFunc("POST /api/revoke", handlers.RevokeRefreshToken(&apiCfg))
+
 	mux.HandleFunc("POST /api/users", handlers.CreateUser(&apiCfg))
+	mux.HandleFunc("POST /api/login", handlers.Login(&apiCfg))
 
 	mux.HandleFunc("POST /api/chirps", handlers.CreateChirps(&apiCfg))
 	mux.HandleFunc("GET /api/chirps", handlers.GetChrips(&apiCfg))

@@ -14,6 +14,7 @@ type ApiConfig struct {
 	DB             *database.Queries
 	ServerHitCount atomic.Int32
 	Platform       string
+	Secret         string
 }
 
 func (cfg *ApiConfig) MiddlewareMetricHitInc(next http.Handler) http.Handler {

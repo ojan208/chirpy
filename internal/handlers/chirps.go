@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/ojan208/chirpy/internal/auth"
 	"github.com/ojan208/chirpy/internal/database"
 	"github.com/ojan208/chirpy/internal/helpers"
 	"github.com/ojan208/chirpy/internal/types"
@@ -14,15 +15,29 @@ import (
 
 func CreateChirps(cfg *types.ApiConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		authToken, err := auth.GetBearerToken(r.Header)
+		if err != nil {
+			helpers.RespondError(w, 401, "Unauthorized Access", err)
+			return
+		}
+
+		userId, err := auth.ValidateJWT(authToken, cfg.Secret)
+		if err != nil {
+			helpers.RespondError(w, 401, "Unauthorized Access", err)
+			return
+		}
+
 		var bodyParam database.CreateChirpParams
 
 		decoder := json.NewDecoder(r.Body)
 		defer r.Body.Close()
-		err := decoder.Decode(&bodyParam)
+		err = decoder.Decode(&bodyParam)
 		if err != nil {
 			helpers.RespondError(w, 500, "error reading request", err)
 			return
 		}
+
+		bodyParam.UserID = userId
 
 		if len(bodyParam.Body) > 140 {
 			helpers.RespondError(w, 400, "Chirp is too long", nil)
